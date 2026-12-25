@@ -1,0 +1,36 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Nyaya AI</title>
+<style>:root{color-scheme:light dark}body{font:16px system-ui;max-width:720px;margin:auto;padding:1rem}
+label{display:block;margin:.4rem 0}input,button{font:inherit;padding:.4rem}#q{width:100%;box-sizing:border-box}
+pre{white-space:pre-wrap;line-height:1.5}pre:not(:empty){border:1px solid #8886;border-radius:8px;padding:1rem}h2{border-bottom:1px solid #8886}button{cursor:pointer;margin-top:.4rem}</style>
+<h1>Nyaya AI</h1><p><em>Intelligence for Justice. Evidence for Every Decision.</em><br>Student project, not affiliated with any court or government body. First module: cheque dishonour.</p><p>By <strong>Sharanya S</strong> · Research aid, not legal advice.</p>
+<h2>Account</h2><input id="name" placeholder="Name"> <input id="password" type="password" placeholder="Password (10+)">
+<button id="reg">Register</button> <button id="log">Log in</button><pre id="acc"></pre>
+<h2>Deadlines</h2>
+<label>Cheque date <input type="date" id="cheque"></label>
+<label>Presented <input type="date" id="presented"></label>
+<label>Told it bounced <input type="date" id="informed"></label>
+<label>Notice sent <input type="date" id="notice_sent"></label>
+<label>Notice received <input type="date" id="notice_received"></label>
+<button id="d">Calculate</button><pre id="dout"></pre>
+<input id="title" placeholder="Case title"> <button id="save">Save case</button>
+<h2>Dashboard</h2><button id="load">Refresh</button><pre id="cout"></pre>
+<h2>Ask</h2><input id="q" placeholder="When must the notice be sent?"><button id="a">Search</button><pre id="aout"></pre>
+<script>
+const $=i=>document.getElementById(i);let token="";
+const form=()=>Object.fromEntries(["cheque","presented","informed","notice_sent","notice_received","title"].map(k=>[k,$(k).value]));
+const show=j=>{if(j)$("cout").textContent=j.cases.map(c=>`${c.title}: ${c.step.replaceAll("_"," ")} ${c.date||""} ${c.status}`).join("\n")||"No cases yet."};
+async function post(url,body,out){out.textContent="Working...";
+ try{const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify(body)});
+ const j=await r.json();if(j.error)throw Error(j.error);return j}catch(e){out.textContent=e.message}}
+const creds=()=>({name:$("name").value,password:$("password").value});
+$("reg").onclick=async()=>{if(await post("/register",creds(),$("acc")))$("acc").textContent="Registered. Now log in."};
+$("log").onclick=async()=>{const j=await post("/login",creds(),$("acc"));if(j){token=j.token;$("acc").textContent="Logged in.";$("load").click()}};
+$("save").onclick=async()=>show(await post("/cases/add",form(),$("cout")));
+$("load").onclick=async()=>show(await post("/cases",{},$("cout")));
+$("d").onclick=async()=>{const b={};for(const k of ["cheque","presented","informed","notice_sent","notice_received"])b[k]=$(k).value;
+ const j=await post("/deadlines",b,$("dout"));if(j)$("dout").textContent=[...Object.entries(j.dates).map(([k,v])=>k.replaceAll("_"," ")+": "+v+" ("+j.status[k]+")\n   "+j.explanation.find(e=>e.step===k).basis+": "+j.explanation.find(e=>e.step===k).rule),...j.warnings,"Assumes: "+j.assumptions.join("; ")].join("\n")};
+$("q").onkeydown=e=>{if(e.key==="Enter")$("a").click()};
+$("a").onclick=async()=>{const j=await post("/ask",{question:$("q").value},$("aout"));if(!j)return;
+ $("aout").textContent=[...(j.abstained?["No claim passed every check. Do not rely on an answer; read the sources."]:[]),...j.claims.map(c=>`[${c.status}] ${c.claim} (${c.id})\n“${c.quote}”${c.against?"\nCheck against: "+c.against.join(", "):""}`),"SOURCES",...j.passages.map(p=>`${p.id}: ${p.text}${p.review_flags.length?"\nREVIEW: "+p.review_flags.join(", "):""}`)].join("\n\n")};
+</script>

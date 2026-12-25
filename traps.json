@@ -1,0 +1,5 @@
+[{"id":"NI-138-b","claim":"The notice must be given within 30 days of the bank's information.","label":"supported"},
+{"id":"NI-138-b","claim":"The notice must be given within 60 days of the bank's information.","label":"unsupported"},
+{"id":"NI-139","claim":"A debt is presumed even if the contrary is proved.","label":"unsupported"},
+{"id":"NI-142","claim":"A late complaint can never be accepted.","label":"unsupported"},
+{"id":"NI-138-penalty","claim":"Punishment may include a fine up to twice the cheque amount.","label":"supported"}]
